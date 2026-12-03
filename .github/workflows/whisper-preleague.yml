@@ -1,6 +1,9 @@
 name: Whisper pre-league compatibility
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/whisper-preleague.yml']
   schedule:
     - cron: '7,22,37,52 * * * *'
 permissions:
@@ -10,11 +13,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   candidate:
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'workflow_dispatch' || vars.WHISPER_PRELEAGUE_ENABLED == 'true')
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name != 'schedule' || vars.WHISPER_PRELEAGUE_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      PRELEAGUE_TREE: ${{ runner.temp }}/whisper-preleague-state
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +25,9 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_dev28.py -v
           python -m unittest discover -s tests -p test_dev29.py -v
+      - name: Set candidate state path
+        shell: bash
+        run: echo "PRELEAGUE_TREE=$RUNNER_TEMP/whisper-preleague-state" >> "$GITHUB_ENV"
       - name: Restore isolated candidate state
         shell: bash
         run: |
