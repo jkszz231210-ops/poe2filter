@@ -1,7 +1,4 @@
 {
-  "checked_at": "2026-12-03T06:05:32.431364+00:00",
-  "observed_commit": "1fc5b3ab99644388263fc991f832d9fac24a1f5d",
-  "status": "candidate_ready",
   "ready_commit": "1fc5b3ab99644388263fc991f832d9fac24a1f5d",
   "ready_sha256": "8d7b8ec20869ccba38d31a10b344276284f094d7e41da99969b26fcd57c3e51d",
   "ready_versions": [
@@ -12,5 +9,8 @@
     "0.10.4",
     "0.10.4",
     "0.10.4"
-  ]
+  ],
+  "checked_at": "2026-12-03T06:06:38.984540+00:00",
+  "observed_commit": "1fc5b3ab99644388263fc991f832d9fac24a1f5d",
+  "status": "unchanged"
 }
