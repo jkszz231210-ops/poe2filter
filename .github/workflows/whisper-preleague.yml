@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/whisper-preleague.yml']
+    paths: ['.github/workflows/whisper-preleague.yml', '*.py', 'tests/**', 'cache/upstream.zip']
   schedule:
     - cron: '7,22,37,52 * * * *'
 permissions:
@@ -23,8 +23,7 @@ jobs:
           python-version: '3.12'
       - name: Test compatibility and monitor
         run: |
-          python -m unittest discover -s tests -p test_dev28.py -v
-          python -m unittest discover -s tests -p test_dev29.py -v
+          python -m unittest discover -s tests -v
       - name: Set candidate state path
         shell: bash
         run: echo "PRELEAGUE_TREE=$RUNNER_TEMP/whisper-preleague-state" >> "$GITHUB_ENV"
@@ -59,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.poll.outputs.status == 'candidate_ready'
         with:
-          name: whisper-preleague-${{ steps.poll.outputs.commit }}
+          name: whisper-preleague-${{ steps.poll.outputs.commit }}-${{ steps.poll.outputs.builder }}
           path: ${{ runner.temp }}/whisper-preleague-state/${{ steps.poll.outputs.commit }}.zip
           if-no-files-found: error
           retention-days: 14

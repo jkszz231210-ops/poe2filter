@@ -34,18 +34,39 @@ def check_ready(root, status):
     return p
 
 
-def poll(root, fetch=None, now=None):
+def builder_fingerprint():
+    """Hash the entire small public Python source set, not mutable Git metadata."""
+    h=hashlib.sha256()
+    for p in sorted(Path(__file__).resolve().parent.glob('*.py')):
+        h.update(p.name.encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def checkpoint_due(prev, status, now):
+    # Record transitions immediately; otherwise persist one heartbeat per hour.
+    if {k:v for k,v in prev.items() if k!='checked_at'} != {k:v for k,v in status.items() if k!='checked_at'}:
+        return True
+    try:
+        return now-dt.datetime.fromisoformat(prev['checked_at']) >= dt.timedelta(hours=1)
+    except (KeyError, TypeError, ValueError):
+        return True
+
+
+def poll(root, fetch=None, now=None, builder=None):
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
     fetch=fetch or b.cloud.fetch
     now=now or dt.datetime.now(dt.timezone.utc)
     p=root/'status.json'; prev=read(p); ready=check_ready(root,prev)
-    status={k:prev[k] for k in ('ready_commit','ready_sha256','ready_versions') if k in prev}
+    builder=builder or builder_fingerprint()
+    if not re.fullmatch(r'[a-f0-9]{64}',builder): raise ValueError('invalid builder fingerprint')
+    status={k:prev[k] for k in ('ready_commit','ready_sha256','ready_versions','ready_builder') if k in prev}
     status['checked_at']=now.isoformat()
+    status['observed_builder']=builder
     try:
         head=json.loads(fetch(b.cloud.UPSTREAM_API))['sha']
         if not isinstance(head,str) or not re.fullmatch(r'[0-9a-f]{40}',head): raise ValueError('invalid upstream commit')
         status['observed_commit']=head
-        if ready and head==prev['ready_commit']:
+        if ready and head==prev['ready_commit'] and builder==prev.get('ready_builder'):
             status['status']='unchanged'
         else:
             with tempfile.TemporaryDirectory() as td:
@@ -54,12 +75,13 @@ def poll(root, fetch=None, now=None):
                 rep=b.build(archive,out,head)
                 data=out.read_bytes()
                 atomic(root/(head+'.zip'),data)
-                status.update(status='candidate_ready',ready_commit=head,ready_sha256=b.digest(data),ready_versions=rep['versions'])
+                status.update(status='candidate_ready',ready_commit=head,ready_sha256=b.digest(data),ready_versions=rep['versions'],ready_builder=builder)
     except Exception as ex:
         status.update(status='blocked_preserved',error=f'{type(ex).__name__}: {str(ex)[:300]}')
     # Commit pointer after candidate. Keep former ZIPs until state has been safely committed.
-    atomic(p,json.dumps(status,ensure_ascii=False,indent=2).encode('utf-8'))
     check_ready(root,status)
+    if checkpoint_due(prev,status,now):
+        atomic(p,json.dumps(status,ensure_ascii=False,indent=2).encode('utf-8'))
     # Exact file allowlist; prune old candidate copies, retained in Git history.
     for f in root.glob('*.zip'):
         if re.fullmatch(r'[a-f0-9]{40}\.zip',f.name) and f.name!=str(status.get('ready_commit'))+'.zip': f.unlink()
@@ -73,5 +95,5 @@ def main():
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as f:
             f.write('## Whisper pre-league compatibility\n\n```json\n'+json.dumps(s,ensure_ascii=False,indent=2)+'\n```\n\nCandidate only; confirm game version and client validation before use.\n')
     if os.getenv('GITHUB_OUTPUT'):
-        with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('status='+s['status']+'\ncommit='+s.get('ready_commit','')+'\n')
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('status='+s['status']+'\ncommit='+s.get('ready_commit','')+'\nbuilder='+s.get('ready_builder','')+'\n')
 if __name__=='__main__':main()
