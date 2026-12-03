@@ -1,0 +1,27 @@
+__pycache__/
+*.pyc
+
+candidate-dev9/
+
+runtime/
+
+candidate-dev12/
+
+candidate-dev15-replay/
+
+candidate-dev16-replay/
+
+candidate-dev17-replay/
+
+candidate-dev18-replay/
+
+candidate-dev19-replay/
+
+# Never commit local voices, credentials, or user runtime.
+*.mp3
+*.wav
+.env
+*.pem
+*.key
+private/
+audio/

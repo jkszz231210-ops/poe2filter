@@ -1,0 +1,64 @@
+name: Whisper pre-league compatibility
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: whisper-preleague
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'workflow_dispatch' || vars.WHISPER_PRELEAGUE_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRELEAGUE_TREE: ${{ runner.temp }}/whisper-preleague-state
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test compatibility and monitor
+        run: |
+          python -m unittest discover -s tests -p test_dev28.py -v
+          python -m unittest discover -s tests -p test_dev29.py -v
+      - name: Restore isolated candidate state
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin refs/heads/whisper-preleague-state >/dev/null; then
+            git fetch --no-tags --depth=1 origin refs/heads/whisper-preleague-state:refs/remotes/origin/whisper-preleague-state
+            git worktree add --detach "$PRELEAGUE_TREE" refs/remotes/origin/whisper-preleague-state
+          else
+            code=$?
+            test "$code" -eq 2
+            git worktree add --detach "$PRELEAGUE_TREE" HEAD
+            git -C "$PRELEAGUE_TREE" switch --orphan whisper-preleague-state
+          fi
+      - name: Poll and validate pinned upstream
+        id: poll
+        run: python preleague_monitor.py --state "$PRELEAGUE_TREE"
+      - name: Checkpoint candidate and status
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -c 'import os,re;from pathlib import Path;p=Path(os.environ["PRELEAGUE_TREE"]);assert all(x.is_file() and (x.name in (".git","status.json") or re.fullmatch(r"[a-f0-9]{40}\.zip",x.name)) for x in p.iterdir())'
+          git -C "$PRELEAGUE_TREE" config user.name 'whisper-maintenance[bot]'
+          git -C "$PRELEAGUE_TREE" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$PRELEAGUE_TREE" add -A
+          if ! git -C "$PRELEAGUE_TREE" diff --cached --quiet; then
+            git -C "$PRELEAGUE_TREE" commit -m "Preleague check $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+            git -C "$PRELEAGUE_TREE" push origin HEAD:refs/heads/whisper-preleague-state
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.poll.outputs.status == 'candidate_ready'
+        with:
+          name: whisper-preleague-${{ steps.poll.outputs.commit }}
+          path: ${{ runner.temp }}/whisper-preleague-state/${{ steps.poll.outputs.commit }}.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Surface blocked upstream (previous candidate retained)
+        if: steps.poll.outputs.status == 'blocked_preserved'
+        run: exit 1
