@@ -1,6 +1,6 @@
 {
-  "ready_commit": "8d52bb0f8c2134739cc06bf99bd8d16dda0f1941",
-  "ready_sha256": "e1de8db275c442df70bd79bd061eb7ba6c87a3dc79ffb8554d4859361118bf5d",
+  "ready_commit": "8188bc662ebd8efbdf4b37acf221a10a6c776f43",
+  "ready_sha256": "ba2e2e5255a6f68eee945223102104bd839f0d9c176fc3712a13a58c61cb64f8",
   "ready_versions": [
     "1.0.1a",
     "1.0.1a",
@@ -11,8 +11,8 @@
     "1.0.1a"
   ],
   "ready_builder": "a8e1e1b337fb1e7a11d60699b0378274088e4c98fa852cdc0ff1c5a33d9f6b16",
-  "checked_at": "2026-12-19T01:23:06.698168+00:00",
+  "checked_at": "2026-12-19T06:52:40.598016+00:00",
   "observed_builder": "a8e1e1b337fb1e7a11d60699b0378274088e4c98fa852cdc0ff1c5a33d9f6b16",
-  "status": "blocked_preserved",
-  "error": "HTTPError: HTTP Error 403: rate limit exceeded"
+  "observed_commit": "8188bc662ebd8efbdf4b37acf221a10a6c776f43",
+  "status": "candidate_ready"
 }
