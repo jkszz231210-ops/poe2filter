@@ -1,18 +1,18 @@
 {
-  "ready_commit": "35db8ea8158f295b7a20671d70e9bb7fccc12f3c",
-  "ready_sha256": "468fd8bb6d4a3d36290944d947ddf22dde048786aaeeb9ebc1360a38ea222bca",
+  "ready_commit": "fbe0046e5376532b716aff6a3c9d77b43b0d9e59",
+  "ready_sha256": "9cceff43d21ae51d7985ff2daf25fef9ec79ce35567c60388d57365a34612267",
   "ready_versions": [
-    "1.0.3",
-    "1.0.3",
-    "1.0.3",
-    "1.0.3",
-    "1.0.3",
-    "1.0.3",
-    "1.0.3"
+    "1.0.3a",
+    "1.0.3a",
+    "1.0.3a",
+    "1.0.3a",
+    "1.0.3a",
+    "1.0.3a",
+    "1.0.3a"
   ],
   "ready_builder": "a8e1e1b337fb1e7a11d60699b0378274088e4c98fa852cdc0ff1c5a33d9f6b16",
-  "checked_at": "2026-12-25T08:09:51.453585+00:00",
+  "checked_at": "2026-12-25T15:47:07.880335+00:00",
   "observed_builder": "a8e1e1b337fb1e7a11d60699b0378274088e4c98fa852cdc0ff1c5a33d9f6b16",
-  "observed_commit": "35db8ea8158f295b7a20671d70e9bb7fccc12f3c",
-  "status": "unchanged"
+  "observed_commit": "fbe0046e5376532b716aff6a3c9d77b43b0d9e59",
+  "status": "candidate_ready"
 }
